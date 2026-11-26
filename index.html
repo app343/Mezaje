@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="تتبع مزاجك بسهولة">
+  <title>مزاجي | Mood</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --positive: #22c55e;
+      --neutral: #eab308;
+      --negative: #ef4444;
+      --border: #334155;
+      --accent: #3b82f6;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 40px;
+      user-select: none;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .install-btn {
+      display: none;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-switch {
+      display: flex;
+      gap: 6px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #334155;
+      color: white;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .mood-btn {
+      border: none;
+      border-radius: 20px;
+      height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      transition: transform 0.12s;
+    }
+    .mood-btn:active { transform: scale(0.93); }
+    .mood-btn .icon { font-size: 2.4rem; }
+    .btn-positive { background: linear-gradient(145deg, #22c55e, #16a34a); }
+    .btn-neutral { background: linear-gradient(145deg, #eab308, #ca8a04); }
+    .btn-negative { background: linear-gradient(145deg, #ef4444, #dc2626); }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .chart-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .chart-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .chart-tab.active {
+      background: #334155;
+      color: white;
+    }
+
+    .chart-container { margin-bottom: 16px; }
+    .progress-bar {
+      height: 16px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 8px;
+    }
+    .bar-seg { height: 100%; transition: width 0.35s ease; }
+    .bar-pos { background: var(--positive); }
+    .bar-neu { background: var(--neutral); }
+    .bar-neg { background: var(--negative); }
+    .chart-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { font-size: 1rem; }
+    .stat-values {
+      display: flex;
+      gap: 14px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .pos { color: #4ade80; }
+    .neu { color: #facc15; }
+    .neg { color: #f87171; }
+
+    .reminder-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .reminder-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="time"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .toggle-btn {
+      background: #334155;
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-btn.active {
+      background: var(--positive);
+      color: #052e16;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .action-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn:active { background: #334155; }
+    .action-btn.danger { color: #f87171; border-color: rgba(239,68,68,0.3); }
+
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .pill-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: #334155;
+      color: white;
+      border-color: #475569;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-info { flex: 1; min-width: 0; }
+    .history-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .history-mood { font-weight: 700; font-size: 0.95rem; }
+    .history-time { color: var(--muted); font-size: 0.78rem; }
+    .history-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: text;
+    }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: #334155; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 0;
+      font-size: 0.95rem;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 24px;
+      padding: 24px 20px;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal h3 { margin-bottom: 14px; font-size: 1.15rem; }
+    .mood-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mood-choice {
+      padding: 10px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mood-choice.selected[data-type="positive"] { border-color: var(--positive); background: rgba(34,197,94,0.15); }
+    .mood-choice.selected[data-type="neutral"] { border-color: var(--neutral); background: rgba(234,179,8,0.15); }
+    .mood-choice.selected[data-type="negative"] { border-color: var(--negative); background: rgba(239,68,68,0.15); }
+
+    .modal textarea {
+      width: 100%;
+      height: 100px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      color: white;
+      font-size: 1rem;
+      resize: none;
+      margin-bottom: 16px;
+    }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel { background: #334155; color: white; }
+    .btn-save { background: var(--accent); color: white; }
+
+    .feedback {
+      position: fixed;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 14px 26px;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      z-index: 200;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    .feedback.show { transform: translate(-50%, -50%) scale(1); }
+    .footer {
+      text-align: center;
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <h1 id="appTitle">مزاجي</h1>
+      <button class="install-btn" id="installBtn">تثبيت</button>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" data-lang="ar">عربي</button>
+      <button class="lang-btn" data-lang="fr">FR</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="mood-btn btn-positive" onclick="openNoteModal('positive')">
+      <span class="icon">😊</span>
+      <span id="labelPositive">إيجابي</span>
+    </button>
+    <button class="mood-btn btn-neutral" onclick="openNoteModal('neutral')">
+      <span class="icon">😐</span>
+      <span id="labelNeutral">محايد</span>
+    </button>
+    <button class="mood-btn btn-negative" onclick="openNoteModal('negative')">
+      <span class="icon">😔</span>
+      <span id="labelNegative">سلبي</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="stats-header">
+      <div class="section-title" id="statsTitle">الإحصائيات</div>
+      <div class="chart-tabs" id="chartTabs">
+        <button class="chart-tab active" data-period="all" id="tabAll">الكل</button>
+        <button class="chart-tab" data-period="year" id="tabYear">السنة</button>
+        <button class="chart-tab" data-period="month" id="tabMonth">الشهر</button>
+        <button class="chart-tab" data-period="today" id="tabToday">اليوم</button>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="progress-bar">
+        <div class="bar-seg bar-pos" id="barPos" style="width: 0%"></div>
+        <div class="bar-seg bar-neu" id="barNeu" style="width: 0%"></div>
+        <div class="bar-seg bar-neg" id="barNeg" style="width: 0%"></div>
+      </div>
+      <div class="chart-legend" id="chartLegend"></div>
+    </div>
+
+    <div id="statsContent"></div>
+  </div>
+
+  <div class="card reminder-box">
+    <span class="section-title" id="reminderLabel">تذكير يومي</span>
+    <div class="reminder-controls">
+      <input type="time" id="reminderTime" value="20:00">
+      <button class="toggle-btn" id="reminderToggle" onclick="toggleReminder()">مُعطّل</button>
+    </div>
+  </div>
+
+  <div class="actions-grid">
+    <button class="action-btn" onclick="toggleHistory()" id="btnHistory">عرض السجل</button>
+    <button class="action-btn" onclick="exportData('json')" id="btnExportJson">تصدير JSON</button>
+    <button class="action-btn" onclick="exportData('csv')" id="btnExportCsv">تصدير CSV</button>
+    <button class="action-btn" onclick="document.getElementById('importFile').click()" id="btnImport">استيراد JSON</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+
+  <div class="actions-grid" style="grid-template-columns: 1fr;">
+    <button class="action-btn danger" onclick="resetData()" id="btnReset">مسح الكل</button>
+  </div>
+
+  <div class="card" id="historySection" style="display:none;">
+    <div class="section-title" id="historyTitle">السجل</div>
+    <div class="filter-bar">
+      <input type="text" class="search-input" id="searchInput" oninput="renderHistory()" placeholder="بحث في الملاحظات...">
+      <div class="filter-pills">
+        <button class="pill-btn active" data-filter="all" id="filterAll">الكل</button>
+        <button class="pill-btn" data-filter="positive" id="filterPos">😊</button>
+        <button class="pill-btn" data-filter="neutral" id="filterNeu">😐</button>
+        <button class="pill-btn" data-filter="negative" id="filterNeg">😔</button>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="footer" id="footerText">البيانات محفوظة على جهازك فقط</div>
+
+  <div class="modal-overlay" id="noteModal">
+    <div class="modal">
+      <h3 id="modalTitle">إضافة ملاحظة (اختياري)</h3>
+      <div class="mood-selector" id="editMoodSelector" style="display:none;">
+        <button type="button" class="mood-choice" data-type="positive" id="choicePos">😊 إيجابي</button>
+        <button type="button" class="mood-choice" data-type="neutral" id="choiceNeu">😐 محايد</button>
+        <button type="button" class="mood-choice" data-type="negative" id="choiceNeg">😔 سلبي</button>
+      </div>
+      <textarea id="noteInput" placeholder=""></textarea>
+      <div class="modal-actions">
+        <button class="modal-btn btn-cancel" onclick="closeModal()" id="btnCancel">إلغاء</button>
+        <button class="modal-btn btn-save" onclick="saveModal()" id="btnSave">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <script>
+    const translations = {
+      ar: {
+        appTitle: "مزاجي",
+        install: "تثبيت",
+        positive: "إيجابي",
+        neutral: "محايد",
+        negative: "سلبي",
+        statsTitle: "الإحصائيات",
+        today: "اليوم",
+        month: "هذا الشهر",
+        year: "هذه السنة",
+        total: "المجموع",
+        all: "الكل",
+        reminder: "تذكير يومي",
+        on: "مُفعّل",
+        off: "مُعطّل",
+        notifTitle: "كيف هو مزاجك اليوم؟",
+        notifBody: "اضغط لتسجيل حالتك المزاجية في ثوانٍ.",
+        notifDenied: "يرجى السماح بالإشعارات من إعدادات المتصفح.",
+        history: "عرض السجل",
+        hideHistory: "إخفاء السجل",
+        exportJson: "تصدير JSON",
+        exportCsv: "تصدير CSV",
+        importJson: "استيراد JSON",
+        reset: "مسح الكل",
+        historyTitle: "السجل",
+        searchPlaceholder: "بحث في الملاحظات...",
+        footer: "البيانات محفوظة على جهازك فقط",
+        modalTitle: "إضافة ملاحظة (اختياري)",
+        editTitle: "تعديل التسجيل",
+        placeholder: "اكتب ملاحظة قصيرة...",
+        cancel: "إلغاء",
+        save: "حفظ",
+        saved: "تم الحفظ ✓",
+        deleted: "تم الحذف ✓",
+        imported: "تم الاستيراد بنجاح ✓",
+        importError: "ملف غير صالح!",
+        confirmReset: "هل أنت متأكد من مسح كل البيانات؟",
+        confirmDelete: "حذف هذا التسجيل؟",
+        empty: "لا توجد تسجيلات مطابقة",
+        noNote: "بدون ملاحظة"
+      },
+      fr: {
+        appTitle: "Mon Humeur",
+        install: "Installer",
+        positive: "Positif",
+        neutral: "Neutre",
+        negative: "Négatif",
+        statsTitle: "Statistiques",
+        today: "Aujourd'hui",
+        month: "Ce mois",
+        year: "Cette année",
+        total: "Total",
+        all: "Tout",
+        reminder: "Rappel quotidien",
+        on: "Activé",
+        off: "Désactivé",
+        notifTitle: "Comment vous sentez-vous ?",
+        notifBody: "Appuyez pour enregistrer votre humeur.",
+        notifDenied: "Veuillez autoriser les notifications dans le navigateur.",
+        history: "Voir l'historique",
+        hideHistory: "Masquer",
+        exportJson: "Exporter JSON",
+        exportCsv: "Exporter CSV",
+        importJson: "Importer JSON",
+        reset: "Tout effacer",
+        historyTitle: "Historique",
+        searchPlaceholder: "Rechercher dans les notes...",
+        footer: "Données stockées uniquement sur votre appareil",
+        modalTitle: "Ajouter une note (optionnel)",
+        editTitle: "Modifier l'entrée",
+        placeholder: "Écrire une courte note...",
+        cancel: "Annuler",
+        save: "Enregistrer",
+        saved: "Enregistré ✓",
+        deleted: "Supprimé ✓",
+        imported: "Importé avec succès ✓",
+        importError: "Fichier invalide !",
+        confirmReset: "Voulez-vous vraiment tout effacer ?",
+        confirmDelete: "Supprimer cette entrée ?",
+        empty: "Aucune entrée trouvée",
+        noNote: "Sans note"
+      },
+      en: {
+        appTitle: "My Mood",
+        install: "Install",
+        positive: "Positive",
+        neutral: "Neutral",
+        negative: "Negative",
+        statsTitle: "Statistics",
+        today: "Today",
+        month: "This Month",
+        year: "This Year",
+        total: "Total",
+        all: "All",
+        reminder: "Daily Reminder",
+        on: "On",
+        off: "Off",
+        notifTitle: "How is your mood today?",
+        notifBody: "Tap to log your mood in seconds.",
+        notifDenied: "Please allow notifications in browser settings.",
+        history: "Show History",
+        hideHistory: "Hide History",
+        exportJson: "Export JSON",
+        exportCsv: "Export CSV",
+        importJson: "Import JSON",
+        reset: "Clear All",
+        historyTitle: "History",
+        searchPlaceholder: "Search notes...",
+        footer: "Data is stored only on your device",
+        modalTitle: "Add a note (optional)",
+        editTitle: "Edit Entry",
+        placeholder: "Write a short note...",
+        cancel: "Cancel",
+        save: "Save",
+        saved: "Saved ✓",
+        deleted: "Deleted ✓",
+        imported: "Imported successfully ✓",
+        importError: "Invalid file!",
+        confirmReset: "Are you sure you want to clear all data?",
+        confirmDelete: "Delete this entry?",
+        empty: "No matching entries",
+        noNote: "No note"
+      }
+    };
+
+    let currentLang = localStorage.getItem('mood_lang') || 'ar';
+    let currentChartPeriod = 'all';
+    let currentHistoryFilter = 'all';
+    let pendingMood = null;
+    let editingIndex = null;
+    const STORAGE_KEY = 'mood_data_v2';
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('mood_lang', lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      const t = translations[lang];
+
+      document.getElementById('appTitle').textContent = t.appTitle;
+      document.getElementById('installBtn').textContent = t.install;
+      document.getElementById('labelPositive').textContent = t.positive;
+      document.getElementById('labelNeutral').textContent = t.neutral;
+      document.getElementById('labelNegative').textContent = t.negative;
+      document.getElementById('statsTitle').textContent = t.statsTitle;
+
+      document.getElementById('tabAll').textContent = t.all;
+      document.getElementById('tabYear').textContent = t.year;
+      document.getElementById('tabMonth').textContent = t.month;
+      document.getElementById('tabToday').textContent = t.today;
+
+      document.getElementById('reminderLabel').textContent = t.reminder;
+      updateReminderUI();
+
+      const isHistoryOpen = document.getElementById('historySection').style.display !== 'none';
+      document.getElementById('btnHistory').textContent = isHistoryOpen ? t.hideHistory : t.history;
+
+      document.getElementById('btnExportJson').textContent = t.exportJson;
+      document.getElementById('btnExportCsv').textContent = t.exportCsv;
+      document.getElementById('btnImport').textContent = t.importJson;
+      document.getElementById('btnReset').textContent = t.reset;
+      document.getElementById('historyTitle').textContent = t.historyTitle;
+      document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+      document.getElementById('filterAll').textContent = t.all;
+      document.getElementById('footerText').textContent = t.footer;
+
+      document.getElementById('choicePos').textContent = `😊 ${t.positive}`;
+      document.getElementById('choiceNeu').textContent = `😐 ${t.neutral}`;
+      document.getElementById('choiceNeg').textContent = `😔 ${t.negative}`;
+      document.getElementById('noteInput').placeholder = t.placeholder;
+      document.getElementById('btnCancel').textContent = t.cancel;
+      document.getElementById('btnSave').textContent = t.save;
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+
+      updateStats();
+      renderHistory();
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+    });
+
+    function getData() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function openNoteModal(type) {
+      editingIndex = null;
+      pendingMood = type;
+      const t = translations[currentLang];
+      document.getElementById('modalTitle').textContent = t.modalTitle;
+      document.getElementById('editMoodSelector').style.display = 'none';
+      document.getElementById('noteInput').value = '';
+      document.getElementById('noteModal').classList.add('show');
+      setTimeout(() => document.getElementById('noteInput').focus(), 200);
+    }
+
+    function openEditModal(index) {
+      const data = getData();
+      const item = data[index];
+      if (!item) return;
+
+      editingIndex = index;
+      pendingMood = item.type;
+      const t = translations[currentLang];
+      document.getElementById('modalTitle').textContent = t.editTitle;
+      document.getElementById('editMoodSelector').style.display = 'grid';
+      document.getElementById('noteInput').value = item.note || '';
+
+      document.querySelectorAll('.mood-choice').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.type === pendingMood);
+      });
+
+      document.getElementById('noteModal').classList.add('show');
+    }
+
+    document.querySelectorAll('.mood-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pendingMood = btn.dataset.type;
+        document.querySelectorAll('.mood-choice').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    function closeModal() {
+      document.getElementById('noteModal').classList.remove('show');
+      pendingMood = null;
+      editingIndex = null;
+    }
+
+    function saveModal() {
+      const note = document.getElementById('noteInput').value.trim();
+      const data = getData();
+
+      if (editingIndex !== null && data[editingIndex]) {
+        data[editingIndex].type = pendingMood;
+        data[editingIndex].note = note;
+      } else if (pendingMood) {
+        data.unshift({
+          type: pendingMood,
+          note: note,
+          time: new Date().toISOString()
+        });
+        if (data.length > 500) data.length = 500;
+        if (navigator.vibrate) navigator.vibrate(40);
+      }
+
+      saveData(data);
+      closeModal();
+      showFeedback(translations[currentLang].saved);
+      updateStats();
+      renderHistory();
+    }
+
+    function deleteEntry(index) {
+      if (!confirm(translations[currentLang].confirmDelete)) return;
+      const data = getData();
+      data.splice(index, 1);
+      saveData(data);
+      showFeedback(translations[currentLang].deleted);
+      updateStats();
+      renderHistory();
+    }
+
+    document.querySelectorAll('.chart-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        currentChartPeriod = tab.dataset.period;
+        document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        updateStats();
+      });
+    });
+
+    function updateStats() {
+      const data = getData();
+      const now = new Date();
+      const t = translations[currentLang];
+
+      const filterBy = (fn) => data.filter(d => fn(new Date(d.time)));
+      const today = filterBy(d => isSameDay(d, now));
+      const month = filterBy(d => isSameMonth(d, now));
+      const year = filterBy(d => isSameYear(d, now));
+
+      const count = (arr, type) => arr.filter(d => d.type === type).length;
+
+      const chartMap = { today, month, year, all: data };
+      const targetArr = chartMap[currentChartPeriod] || data;
+      const total = targetArr.length;
+
+      const posPct = total ? Math.round((count(targetArr, 'positive') / total) * 100) : 0;
+      const neuPct = total ? Math.round((count(targetArr, 'neutral') / total) * 100) : 0;
+      const negPct = total ? Math.max(0, 100 - posPct - neuPct) : 0;
+
+      document.getElementById('barPos').style.width = `${posPct}%`;
+      document.getElementById('barNeu').style.width = `${neuPct}%`;
+      document.getElementById('barNeg').style.width = `${negPct}%`;
+
+      document.getElementById('chartLegend').innerHTML = `
+        <span class="pos">😊 ${posPct}%</span>
+        <span class="neu">😐 ${neuPct}%</span>
+        <span class="neg">😔 ${negPct}%</span>
+      `;
+
+      const makeRow = (label, arr) => `
+        <div class="stat-row">
+          <span class="stat-label">${label}</span>
+          <div class="stat-values">
+            <span class="pos">+${count(arr, 'positive')}</span>
+            <span class="neu">=${count(arr, 'neutral')}</span>
+            <span class="neg">-${count(arr, 'negative')}</span>
+          </div>
+        </div>`;
+
+      document.getElementById('statsContent').innerHTML =
+        makeRow(t.today, today) +
+        makeRow(t.month, month) +
+        makeRow(t.year, year) +
+        makeRow(t.total, data);
+    }
+
+    function isSameDay(d1, d2) {
+      return d1.getFullYear() === d2.getFullYear() &&
+             d1.getMonth() === d2.getMonth() &&
+             d1.getDate() === d2.getDate();
+    }
+    function isSameMonth(d1, d2) {
+      return d1.getFullYear() === d2.getFullYear() &&
+             d1.getMonth() === d2.getMonth();
+    }
+    function isSameYear(d1, d2) {
+      return d1.getFullYear() === d2.getFullYear();
+    }
+
+    document.querySelectorAll('.pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentHistoryFilter = btn.dataset.filter;
+        document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHistory();
+      });
+    });
+
+    function renderHistory() {
+      const rawData = getData();
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const t = translations[currentLang];
+      const list = document.getElementById('historyList');
+
+      const filtered = rawData
+        .map((item, originalIndex) => ({ ...item, originalIndex }))
+        .filter(item => {
+          const matchesType = currentHistoryFilter === 'all' || item.type === currentHistoryFilter;
+          const matchesQuery = !query || (item.note && item.note.toLowerCase().includes(query));
+          return matchesType && matchesQuery;
+        })
+        .slice(0, 60);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty">${t.empty}</div>`;
+        return;
+      }
+
+      const moodLabel = { positive: t.positive, neutral: t.neutral, negative: t.negative };
+      const moodColor = { positive: 'pos', neutral: 'neu', negative: 'neg' };
+      const locale = currentLang === 'ar' ? 'ar-DZ' : currentLang === 'fr' ? 'fr-FR' : 'en-GB';
+
+      list.innerHTML = filtered.map(item => {
+        const date = new Date(item.time);
+        const timeStr = date.toLocaleString(locale, {
+          day: '2-digit', month: '2-digit', year: '2-digit',
+          hour: '2-digit', minute: '2-digit'
+        });
+        const safeNote = item.note ? escapeHTML(item.note) : t.noNote;
+
+        return `
+          <div class="history-item">
+            <div class="history-info">
+              <div class="history-top">
+                <span class="history-mood ${moodColor[item.type]}">${moodLabel[item.type]}</span>
+                <span class="history-time">${timeStr}</span>
+              </div>
+              <div class="history-note">${safeNote}</div>
+            </div>
+            <div class="item-actions">
+              <button class="icon-btn" onclick="openEditModal(${item.originalIndex})">✏️</button>
+              <button class="icon-btn" onclick="deleteEntry(${item.originalIndex})">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleHistory() {
+      const section = document.getElementById('historySection');
+      const btn = document.getElementById('btnHistory');
+      const t = translations[currentLang];
+
+      if (section.style.display === 'none') {
+        section.style.display = 'block';
+        btn.textContent = t.hideHistory;
+        renderHistory();
+      } else {
+        section.style.display = 'none';
+        btn.textContent = t.history;
+      }
+    }
+
+    const reminderTimeInput = document.getElementById('reminderTime');
+    reminderTimeInput.value = localStorage.getItem('mood_rem_time') || '20:00';
+    reminderTimeInput.addEventListener('change', () => {
+      localStorage.setItem('mood_rem_time', reminderTimeInput.value);
+    });
+
+    async function toggleReminder() {
+      const enabled = localStorage.getItem('mood_rem_on') === 'true';
+      if (!enabled) {
+        if ('Notification' in window) {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            alert(translations[currentLang].notifDenied);
+            return;
+          }
+        }
+        localStorage.setItem('mood_rem_on', 'true');
+      } else {
+        localStorage.setItem('mood_rem_on', 'false');
+      }
+      updateReminderUI();
+    }
+
+    function updateReminderUI() {
+      const enabled = localStorage.getItem('mood_rem_on') === 'true';
+      const btn = document.getElementById('reminderToggle');
+      const t = translations[currentLang];
+      btn.textContent = enabled ? t.on : t.off;
+      btn.classList.toggle('active', enabled);
+    }
+
+    setInterval(() => {
+      if (localStorage.getItem('mood_rem_on') !== 'true') return;
+      const now = new Date();
+      const hhmm = now.toTimeString().slice(0, 5);
+      const target = localStorage.getItem('mood_rem_time') || '20:00';
+      const todayKey = now.toISOString().slice(0, 10);
+
+      if (hhmm === target && localStorage.getItem('mood_rem_last') !== todayKey) {
+        localStorage.setItem('mood_rem_last', todayKey);
+        const t = translations[currentLang];
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(t.notifTitle, { body: t.notifBody });
+        }
+      }
+    }, 30000);
+
+    function exportData(format) {
+      const data = getData();
+      const dateTag = new Date().toISOString().slice(0, 10);
+      let content = '';
+      let mime = '';
+      let filename = '';
+
+      if (format === 'json') {
+        content = JSON.stringify(data, null, 2);
+        mime = 'application/json';
+        filename = `mood-backup-${dateTag}.json`;
+      } else {
+        const header = 'Time,Mood,Note
+';
+        const rows = data.map(d => {
+          const cleanNote = `"${(d.note || '').replace(/"/g, '""')}"`;
+          return `${d.time},${d.type},${cleanNote}`;
+        }).join('
+');
+        content = '﻿' + header + rows;
+        mime = 'text/csv;charset=utf-8;';
+        filename = `mood-export-${dateTag}.csv`;
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const t = translations[currentLang];
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          const valid = parsed.filter(item =>
+            ['positive', 'neutral', 'negative'].includes(item.type) && item.time
+          );
+          saveData(valid.slice(0, 500));
+          updateStats();
+          renderHistory();
+          showFeedback(t.imported);
+        } catch {
+          alert(t.importError);
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function resetData() {
+      if (confirm(translations[currentLang].confirmReset)) {
+        localStorage.removeItem(STORAGE_KEY);
+        updateStats();
+        renderHistory();
+        showFeedback(translations[currentLang].deleted);
+      }
+    }
+
+    function showFeedback(text) {
+      const el = document.getElementById('feedback');
+      el.textContent = text;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1000);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    setLanguage(currentLang);
+  </script>
+</body>
+</html>
